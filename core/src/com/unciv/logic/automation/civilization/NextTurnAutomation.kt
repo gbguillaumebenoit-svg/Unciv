@@ -299,7 +299,8 @@ object NextTurnAutomation {
                     (cheapestTechs + techsAdvanced).randomWeighted(rng) { it.getWeightForAiDecision(stateForConditionals) }
                 }
 
-            civInfo.tech.techsToResearch.add(techToResearch.name)
+            val selectedTech = StrategicResearch.choose(civView, costs.flatten(), techToResearch)
+            civInfo.tech.techsToResearch.add(selectedTech.name)
         }
     }
 
