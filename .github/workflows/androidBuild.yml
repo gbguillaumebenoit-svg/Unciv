@@ -7,7 +7,10 @@ name: Android build
 on:
   workflow_dispatch:
   push:
+    branches:
+      - unciv-gpt
     paths:
+      - 'core/src/**'
       - 'build.gradle.kts'
       - 'gradle/wrapper/gradle-wrapper.properties'
       - 'gradle/libs.versions.toml'
@@ -65,3 +68,10 @@ jobs:
             echo "::error::AndroidLauncher class missing from APK dex - Kotlin sources in :android module were not compiled!"
             exit 1
           fi
+
+      - name: Upload installable debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: unciv-gpt-android
+          path: android/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
