@@ -21,6 +21,7 @@ internal class GptDialoguePopup(private val world: WorldScreen) : Popup(world, s
         add(("GPT — " + allyName).toLabel())
         row()
         val transcript = WrappableLabel(history.takeLast(8).joinToString("\n\n"), width, Color.WHITE)
+        transcript.setWrap(true)
         add(transcript).width(width).row()
         val field = UncivTextField("Parler à votre allié…", "")
         add(field).width(width).row()
