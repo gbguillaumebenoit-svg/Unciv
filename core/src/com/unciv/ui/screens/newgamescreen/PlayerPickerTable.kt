@@ -199,7 +199,7 @@ class PlayerPickerTable(
 
         val isStrategicAlly = player.playerType == AI && player.chosenCiv != Constants.random &&
                 gameParameters.strategicAllyCiv == player.chosenCiv && !gameParameters.isOnlineMultiplayer
-        val playerTypeTextButton = (if (isStrategicAlly) "Allié local" else player.playerType.name).toTextButton()
+        val playerTypeTextButton = (if (isStrategicAlly) "GPT" else player.playerType.name).toTextButton()
         playerTable.add(playerTypeTextButton).width(100f).pad(5f).right()
         fun updatePlayerTypeButtonEnabled() {
             // This could be written much shorter with logical operators - I think this is readable
