@@ -40,7 +40,15 @@ internal class GptDialoguePopup(private val world: WorldScreen) : Popup(world, s
             thread(isDaemon = true, name = "Unciv-GPT-chat") {
                 val reply = GptStrategyClient.chat(allyName, cities, snapshot)
                 Gdx.app.postRunnable {
-                    history.add("Tour " + turn + " — GPT : " + reply.take(4000))
+                    history.add("Tour " + turn + " — GPT : " + reply.reply.take(4000))
+                    if (reply.order in listOf("SCIENCE", "JOIN_PARTNER_WARS") &&
+                        !world.gameInfo.gameParameters.isOnlineMultiplayer &&
+                        world.gameInfo.gameParameters.strategicAllyCiv == allyName &&
+                        !ally.isHuman() && !ally.isDefeated()) {
+                        val orders = world.gameInfo.gptPendingOrders
+                        if (reply.order !in orders) orders.add(reply.order)
+                        history.add("Ordre en attente : " + reply.order)
+                    }
                     pending = false
                     transcript.setText(history.takeLast(8).joinToString("\n\n"))
                 }
