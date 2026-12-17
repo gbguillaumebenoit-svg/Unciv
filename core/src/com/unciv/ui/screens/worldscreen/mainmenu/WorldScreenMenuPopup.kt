@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onLongPress
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
 import com.unciv.ui.screens.victoryscreen.VictoryScreen
@@ -86,6 +87,26 @@ class WorldScreenMenuPopup(
                 worldScreen.openDeveloperConsole()
             }.nextColumn()
         
+        val allyName = worldScreen.gameInfo.gameParameters.strategicAllyCiv
+        if (showSave && allyName.isNotEmpty() && worldScreen.viewingCiv.isHuman()) {
+            addButton("État de mon allié") {
+                close()
+                val ally = worldScreen.gameInfo.civilizations.firstOrNull { it.civID == allyName }
+                val report = Popup(worldScreen)
+                report.add("Rapport stratégique — IA locale".toLabel()).row()
+                if (ally == null || ally.isDefeated()) {
+                    report.add("Votre allié est indisponible.".toLabel()).row()
+                } else {
+                    report.add(ally.civName.toLabel()).row()
+                    report.add("Priorité : développement économique et scientifique.".toLabel()).row()
+                    report.add("Villes : ${ally.cities.size}".toLabel()).row()
+                    report.add("Guerres en cours : ${ally.getCivsAtWarWith().joinToString { it.civName }}".toLabel()).row()
+                }
+                report.addCloseButton()
+                report.open()
+            }.nextColumn()
+        }
+
         addButton("Exit") {
             close()
             Gdx.app.exit()
