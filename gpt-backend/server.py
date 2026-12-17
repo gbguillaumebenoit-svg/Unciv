@@ -32,14 +32,21 @@ class Handler(BaseHTTPRequestHandler):
                 if not isinstance(history, list) or not 1 <= len(history) <= 8 or not all(isinstance(x, str) and len(x) <= 500 for x in history):
                     return self.reply(400, {})
                 payload = {"model": MODEL, "store": False, "max_output_tokens": 500,
-                           "instructions": "Réponds en français comme un allié autonome dans Civilization. Utilise uniquement les informations fournies. Ne prétends jamais avoir exécuté une action militaire, commerciale ou diplomatique. Propose des actions et indique les informations manquantes.",
+                           "instructions": "Réponds en français comme un allié autonome dans Civilization. Utilise uniquement les informations fournies. Ne prétends jamais avoir exécuté une action. Réponds en JSON avec reply (texte français) et order (NONE, SCIENCE, ou JOIN_PARTNER_WARS). SCIENCE privilégie la recherche scientifique au prochain choix; JOIN_PARTNER_WARS rejoint les guerres connues du partenaire si autorisé. Ne choisis un ordre que si tu décides réellement de t’engager. Les autres actions restent des propositions.",
                            "input": json.dumps({"civilization": str(state["civilization"])[:150], "cities": int(state["cities"]), "history": history})}
                 req = Request("https://api.openai.com/v1/responses", data=json.dumps(payload).encode(),
                               headers={"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
                 with urlopen(req, timeout=20) as response:
                     result = json.load(response)
                 reply = "".join(c.get("text", "") for item in result.get("output", []) if item.get("type") == "message" for c in item.get("content", []) if c.get("type") == "output_text").strip()
-                return self.reply(200, {"reply": reply or "Réponse indisponible."})
+                try:
+                    parsed = json.loads(reply)
+                    order = parsed.get("order", "NONE")
+                    if order not in ("SCIENCE", "JOIN_PARTNER_WARS"):
+                        order = "NONE"
+                    return self.reply(200, {"reply": str(parsed.get("reply", ""))[:4000], "order": order})
+                except (ValueError, AttributeError, TypeError):
+                    return self.reply(200, {"reply": reply or "Réponse indisponible.", "order": "NONE"})
             choices = state["candidates"]
             if not isinstance(choices, list) or not 1 <= len(choices) <= 100 or not all(isinstance(x, str) and 0 < len(x) <= 150 for x in choices):
                 return self.reply(400, {})
