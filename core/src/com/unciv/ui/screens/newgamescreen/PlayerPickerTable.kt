@@ -219,6 +219,7 @@ class PlayerPickerTable(
             if (locked) return@onClick
             val noRandom = noRandom ||
                     gameParameters.randomNumberOfPlayers && player.playerType == PlayerType.AI
+            if (isStrategicAlly) gameParameters.strategicAllyCiv = ""
             popupNationPicker(player, noRandom)
             updatePlayerTypeButtonEnabled()
         }
@@ -227,6 +228,7 @@ class PlayerPickerTable(
                 gameParameters.strategicAllyCiv = ""
                 player.playerType = Human
             } else if (player.playerType == AI && player.chosenCiv != Constants.random &&
+                player.chosenCiv != Constants.spectator && !gameParameters.randomNumberOfPlayers &&
                 !gameParameters.isOnlineMultiplayer && !gameParameters.allowDuplicateCivs) {
                 gameParameters.strategicAllyCiv = player.chosenCiv
             } else {
