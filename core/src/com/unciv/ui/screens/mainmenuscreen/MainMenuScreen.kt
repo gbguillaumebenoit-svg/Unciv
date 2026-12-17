@@ -241,7 +241,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         rightSideButtons.setPosition(stage.width - buttonsPosFromEdge, buttonsPosFromEdge, Align.bottomRight)
         stage.addActor(rightSideButtons)
 
-        val versionLabel = "{Version} ${UncivGame.VERSION.text}".toLabel()
+        val versionLabel = "Unciv-GPT 0.2-dev".toLabel()
         versionLabel.setAlignment(Align.center)
         val versionTable = Table()
         versionTable.background = skinStrings.getUiBackground("MainMenuScreen/Version",
