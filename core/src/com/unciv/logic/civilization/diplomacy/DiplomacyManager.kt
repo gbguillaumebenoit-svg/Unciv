@@ -533,6 +533,7 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
             (otherCiv.civID == p.strategicAllyCiv && civInfo.isHuman() && civInfo.isMajorCiv)
     }
 
+    @Readonly
     fun canDeclareWar() = !isStrategicPartner() && !civInfo.isDefeated() && !otherCiv.isDefeated()
             && turnsToPeaceTreaty() == 0 && diplomaticStatus != DiplomaticStatus.War
 
