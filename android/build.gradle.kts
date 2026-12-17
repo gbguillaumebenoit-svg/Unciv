@@ -28,11 +28,11 @@ android {
     }
     defaultConfig {
         namespace = BuildConfig.identifier
-        applicationId = BuildConfig.identifier
+        applicationId = "com.unciv.gpt"
         minSdk = 21
         targetSdk = 36
         versionCode = BuildConfig.appCodeNumber
-        versionName = BuildConfig.appVersion
+        versionName = "0.2-dev"
 
         base.archivesName.set("Unciv")
     }
