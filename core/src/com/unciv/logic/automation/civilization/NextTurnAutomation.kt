@@ -51,24 +51,35 @@ object NextTurnAutomation {
         if (civInfo.isBarbarian) return BarbarianAutomation(civInfo).automate()
         if (civInfo.isSpectator) return // When there's a spectator in multiplayer games, it's processed automatically, but shouldn't be able to actually do anything
 
-        val civView = GameView(civInfo.gameInfo, civInfo).civView
-
         val parameters = civInfo.gameInfo.gameParameters
         if (tradeAndChangeState && !parameters.isOnlineMultiplayer &&
-            parameters.strategicAllyCiv == civInfo.civID && civInfo.isMajorCiv) {
+            parameters.strategicAllyCiv == civInfo.civID && civInfo.isMajorCiv && !civInfo.isHuman()) {
             val partner = civInfo.gameInfo.civilizations.firstOrNull { it.isHuman() && it.isMajorCiv && !it.isDefeated() }
             if (partner != null) {
                 if (!civInfo.knows(partner.civID)) civInfo.diplomacyFunctions.makeCivilizationsMeet(partner)
                 val diplomacy = civInfo.getDiplomacyManager(partner)
                 if (diplomacy != null && civInfo.diplomacyFunctions.canSignDeclarationOfFriendshipWith(partner))
                     diplomacy.signDeclarationOfFriendship()
+                val requested = "JOIN_PARTNER_WARS" in civInfo.gameInfo.gptPendingOrders
+                val joined = mutableListOf<String>()
                 for (enemy in partner.getCivsAtWarWith()) {
-                    if (enemy.isMajorCiv && civInfo.knows(enemy.civID))
-                        civInfo.getDiplomacyManager(enemy)?.let { if (it.canDeclareWar()) it.declareWar() }
+                    if (enemy.isMajorCiv && !enemy.isHuman() && civInfo.knows(enemy.civID))
+                        civInfo.getDiplomacyManager(enemy)?.let {
+                            if (it.canDeclareWar()) {
+                                it.declareWar()
+                                joined.add(enemy.civName)
+                            }
+                        }
+                }
+                if (requested) {
+                    civInfo.gameInfo.gptPendingOrders.remove("JOIN_PARTNER_WARS")
+                    val outcome = if (joined.isEmpty()) "Aucune nouvelle guerre autorisée" else "Guerres rejointes : " + joined.joinToString()
+                    civInfo.gameInfo.gptDialogueHistory.add("Tour ${civInfo.gameInfo.turns} — " + outcome)
                 }
             }
         }
 
+        val civView = GameView(civInfo.gameInfo, civInfo).civView
         respondToPopupAlerts(civView)
         TradeAutomation.respondToTradeRequests(civInfo, tradeAndChangeState)
 
