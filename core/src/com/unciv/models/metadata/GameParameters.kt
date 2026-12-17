@@ -5,6 +5,7 @@ import com.unciv.logic.civilization.PlayerType
 import com.unciv.models.ruleset.Speed
 
 class GameParameters : IsPartOfGameInfoSerialization { // Default values are the default new game
+    var strategicAllyCiv = ""
     var difficulty = "Prince"
     var speed: String = Speed.DEFAULT // Not an instance of class Speed
 
@@ -73,6 +74,7 @@ class GameParameters : IsPartOfGameInfoSerialization { // Default values are the
 
     fun clone(): GameParameters {
         val parameters = GameParameters()
+        parameters.strategicAllyCiv = strategicAllyCiv
         parameters.difficulty = difficulty
         parameters.speed = speed
         parameters.randomNumberOfPlayers = randomNumberOfPlayers
