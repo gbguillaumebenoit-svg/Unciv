@@ -7,6 +7,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onLongPress
 import com.unciv.ui.popups.Popup
+import com.unciv.logic.automation.civilization.GptStrategyClient
+import com.unciv.ui.components.widgets.UncivTextField
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
@@ -89,11 +91,40 @@ class WorldScreenMenuPopup(
         
         val allyName = worldScreen.gameInfo.gameParameters.strategicAllyCiv
         if (showSave && allyName.isNotEmpty() && worldScreen.viewingCiv.isHuman()) {
+            addButton("Connexion GPT") {
+                close()
+                val config = Popup(worldScreen)
+                val endpoint = UncivTextField("https://serveur/strategy", GptStrategyClient.endpoint)
+                val token = UncivTextField("Jeton privé", GptStrategyClient.accessToken)
+                token.setPasswordMode(true)
+                config.add("Configuration GPT — session uniquement".toLabel()).row()
+                config.add(endpoint).width(360f).row()
+                config.add(token).width(360f).row()
+                config.add(GptStrategyClient.lastStatus.toLabel()).row()
+                config.addButton("Activer GPT") {
+                    val address = endpoint.text.trim()
+                    if (address.startsWith("https://") && token.text.isNotBlank()) {
+                        GptStrategyClient.endpoint = address
+                        GptStrategyClient.accessToken = token.text
+                        GptStrategyClient.lastStatus = "GPT configuré — en attente de décision"
+                        config.close()
+                    }
+                }.row()
+                config.addButton("Désactiver GPT") {
+                    GptStrategyClient.endpoint = ""
+                    GptStrategyClient.accessToken = ""
+                    GptStrategyClient.lastStatus = "GPT non configuré"
+                    config.close()
+                }.row()
+                config.addCloseButton()
+                config.open()
+            }.nextColumn()
             addButton("État de mon allié") {
                 close()
                 val ally = worldScreen.gameInfo.civilizations.firstOrNull { it.civID == allyName }
                 val report = Popup(worldScreen)
-                report.add("Rapport stratégique — IA locale".toLabel()).row()
+                report.add("Rapport stratégique".toLabel()).row()
+                report.add(GptStrategyClient.lastStatus.toLabel()).row()
                 if (ally == null || ally.isDefeated()) {
                     report.add("Votre allié est indisponible.".toLabel()).row()
                 } else {
