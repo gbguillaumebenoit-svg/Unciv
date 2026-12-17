@@ -197,7 +197,9 @@ class PlayerPickerTable(
         val nationTable = getNationTable(player)
         playerTable.add(nationTable).left()
 
-        val playerTypeTextButton = player.playerType.name.toTextButton()
+        val isStrategicAlly = player.playerType == AI && player.chosenCiv != Constants.random &&
+                gameParameters.strategicAllyCiv == player.chosenCiv && !gameParameters.isOnlineMultiplayer
+        val playerTypeTextButton = (if (isStrategicAlly) "Allié local" else player.playerType.name).toTextButton()
         playerTable.add(playerTypeTextButton).width(100f).pad(5f).right()
         fun updatePlayerTypeButtonEnabled() {
             // This could be written much shorter with logical operators - I think this is readable
@@ -221,7 +223,17 @@ class PlayerPickerTable(
             updatePlayerTypeButtonEnabled()
         }
         playerTypeTextButton.onClick {
-            player.playerType = if (player.playerType == AI) Human else AI
+            if (isStrategicAlly) {
+                gameParameters.strategicAllyCiv = ""
+                player.playerType = Human
+            } else if (player.playerType == AI && player.chosenCiv != Constants.random &&
+                !gameParameters.isOnlineMultiplayer && !gameParameters.allowDuplicateCivs) {
+                gameParameters.strategicAllyCiv = player.chosenCiv
+            } else {
+                if (gameParameters.strategicAllyCiv == player.chosenCiv)
+                    gameParameters.strategicAllyCiv = ""
+                player.playerType = if (player.playerType == AI) Human else AI
+            }
             update()
         }
 
@@ -229,6 +241,7 @@ class PlayerPickerTable(
             playerTable.add("-".toLabel(ImageGetter.CHARCOAL, 30, Align.center)
                 .surroundWithCircle(40f)
                 .onClick {
+                    if (gameParameters.strategicAllyCiv == player.chosenCiv) gameParameters.strategicAllyCiv = ""
                     gameParameters.players.remove(player)
                     update()
                 }
