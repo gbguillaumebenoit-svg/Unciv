@@ -53,6 +53,22 @@ object NextTurnAutomation {
 
         val civView = GameView(civInfo.gameInfo, civInfo).civView
 
+        val parameters = civInfo.gameInfo.gameParameters
+        if (tradeAndChangeState && !parameters.isOnlineMultiplayer &&
+            parameters.strategicAllyCiv == civInfo.civID && civInfo.isMajorCiv) {
+            val partner = civInfo.gameInfo.civilizations.firstOrNull { it.isHuman() && it.isMajorCiv && !it.isDefeated() }
+            if (partner != null) {
+                if (!civInfo.knows(partner.civID)) civInfo.diplomacyFunctions.makeCivilizationsMeet(partner)
+                val diplomacy = civInfo.getDiplomacyManager(partner)
+                if (diplomacy != null && civInfo.diplomacyFunctions.canSignDeclarationOfFriendshipWith(partner))
+                    diplomacy.signDeclarationOfFriendship()
+                for (enemy in partner.getCivsAtWarWith()) {
+                    if (enemy.isMajorCiv && civInfo.knows(enemy.civID))
+                        civInfo.getDiplomacyManager(enemy)?.let { if (it.canDeclareWar()) it.declareWar() }
+                }
+            }
+        }
+
         respondToPopupAlerts(civView)
         TradeAutomation.respondToTradeRequests(civInfo, tradeAndChangeState)
 
