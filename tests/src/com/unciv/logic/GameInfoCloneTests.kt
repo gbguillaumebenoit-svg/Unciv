@@ -38,6 +38,8 @@ class GameInfoCloneTests {
         field.type == VictoryData::class.java -> VictoryData("someCiv", "someVictory", 7)
         field.type == HashMap::class.java && field.name == "diplomaticVictoryVotesCast" -> hashMapOf<String, String?>("a" to "b", "c" to null)
         field.type == ArrayList::class.java && field.name == "unitNamesTaken" -> arrayListOf("Some Name")
+        field.type == ArrayList::class.java && field.name == "gptDialogueHistory" -> arrayListOf("Tour 12 — GPT : Compris")
+        field.type == ArrayList::class.java && field.name == "gptPendingOrders" -> arrayListOf("SCIENCE")
         else -> throw AssertionError(
             "GameInfo has a new serialized field '${field.name}' of type ${field.type.simpleName}: " +
                 "make GameInfo.clone() copy it, then teach this test a distinct value for it (or list it as structured/notCloned)")
@@ -58,6 +60,21 @@ class GameInfoCloneTests {
             .filter { json().toJson(it.get(original)) != json().toJson(it.get(clone)) }
             .map { it.name }
         Assert.assertEquals("GameInfo.clone() did not carry over", emptyList<String>(), lost)
+    }
+
+    @Test
+    fun gptMemorySurvivesSerializationAndCloneIsolation() {
+        val original = TestGame().gameInfo
+        original.gptDialogueHistory.add("Tour 12 — GPT : Compris")
+        original.gptPendingOrders.add("SCIENCE")
+        val restored = json().fromJson(GameInfo::class.java, json().toJson(original))
+        Assert.assertEquals(original.gptDialogueHistory, restored.gptDialogueHistory)
+        Assert.assertEquals(original.gptPendingOrders, restored.gptPendingOrders)
+        val clone = original.clone()
+        clone.gptDialogueHistory.clear()
+        clone.gptPendingOrders.clear()
+        Assert.assertEquals(1, original.gptDialogueHistory.size)
+        Assert.assertEquals(1, original.gptPendingOrders.size)
     }
 
     @Test
