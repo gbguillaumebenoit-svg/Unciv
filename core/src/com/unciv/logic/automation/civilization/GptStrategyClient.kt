@@ -11,6 +11,40 @@ internal object GptStrategyClient {
     @Volatile var accessToken: String = ""
     @Volatile var lastStatus: String = "GPT non configuré"
 
+    fun chat(civilization: String, cities: Int, history: List<String>): String {
+        val target = endpoint.trim()
+        val token = accessToken
+        if (target.isEmpty() || token.isBlank()) return "GPT non connecté. Configurez la connexion dans le menu."
+        var connection: HttpsURLConnection? = null
+        return try {
+            val url = URL(target)
+            require(url.protocol == "https" && url.userInfo == null)
+            val conn = url.openConnection() as HttpsURLConnection
+            connection = conn
+            conn.instanceFollowRedirects = false
+            conn.connectTimeout = 4000
+            conn.readTimeout = 25000
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.setRequestProperty("Content-Type", "application/json")
+            conn.setRequestProperty("Authorization", "Bearer " + token)
+            val body = JsonValue(JsonValue.ValueType.object)
+            body.addChild("mode", JsonValue("chat"))
+            body.addChild("civilization", JsonValue(civilization))
+            body.addChild("cities", JsonValue(cities.toLong()))
+            val messages = JsonValue(JsonValue.ValueType.array)
+            history.takeLast(8).forEach { messages.addChild(JsonValue(it.take(500))) }
+            body.addChild("history", messages)
+            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            if (conn.responseCode != 200) return "Connexion GPT indisponible : HTTP " + conn.responseCode
+            conn.inputStream.bufferedReader().use { JsonReader().parse(it.readText()).getString("reply", "Réponse vide") }
+        } catch (_: Exception) {
+            "Connexion GPT indisponible."
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
     fun choose(civilization: String, cities: Int, candidates: List<String>): String? {
         val target = endpoint.trim()
         if (target.isEmpty() || accessToken.isBlank() || candidates.isEmpty()) return null
