@@ -27,6 +27,19 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 8192:
                 return self.reply(400, {})
             state = json.loads(self.rfile.read(size))
+            if state.get("mode") == "chat":
+                history = state.get("history", [])
+                if not isinstance(history, list) or not 1 <= len(history) <= 8 or not all(isinstance(x, str) and len(x) <= 500 for x in history):
+                    return self.reply(400, {})
+                payload = {"model": MODEL, "store": False, "max_output_tokens": 500,
+                           "instructions": "Réponds en français comme un allié autonome dans Civilization. Utilise uniquement les informations fournies. Ne prétends jamais avoir exécuté une action militaire, commerciale ou diplomatique. Propose des actions et indique les informations manquantes.",
+                           "input": json.dumps({"civilization": str(state["civilization"])[:150], "cities": int(state["cities"]), "history": history})}
+                req = Request("https://api.openai.com/v1/responses", data=json.dumps(payload).encode(),
+                              headers={"Authorization": "Bearer " + KEY, "Content-Type": "application/json"})
+                with urlopen(req, timeout=20) as response:
+                    result = json.load(response)
+                reply = "".join(c.get("text", "") for item in result.get("output", []) if item.get("type") == "message" for c in item.get("content", []) if c.get("type") == "output_text").strip()
+                return self.reply(200, {"reply": reply or "Réponse indisponible."})
             choices = state["candidates"]
             if not isinstance(choices, list) or not 1 <= len(choices) <= 100 or not all(isinstance(x, str) and 0 < len(x) <= 150 for x in choices):
                 return self.reply(400, {})
