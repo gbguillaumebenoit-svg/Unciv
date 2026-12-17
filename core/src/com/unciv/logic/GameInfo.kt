@@ -116,6 +116,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
     var currentTurnStartTime = Clock.System.now().toEpochMilliseconds()
     // Saved with this campaign, never with API credentials.
     var gptDialogueHistory = ArrayList<String>()
+    var gptPendingOrders = ArrayList<String>()
     var gameId = randomGameId()
     var checksum = ""
     private var lastUnitId = 0
@@ -213,6 +214,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         toReturn.difficulty = difficulty
         toReturn.gameParameters = gameParameters
         toReturn.gptDialogueHistory = ArrayList(gptDialogueHistory)
+        toReturn.gptPendingOrders = ArrayList(gptPendingOrders)
         toReturn.gameId = gameId
         toReturn.diplomaticVictoryVotesCast.putAll(diplomaticVictoryVotesCast)
         toReturn.diplomaticVictoryVotesProcessed = diplomaticVictoryVotesProcessed
