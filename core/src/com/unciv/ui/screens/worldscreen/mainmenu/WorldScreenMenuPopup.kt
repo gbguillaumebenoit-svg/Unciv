@@ -91,6 +91,10 @@ class WorldScreenMenuPopup(
         
         val allyName = worldScreen.gameInfo.gameParameters.strategicAllyCiv
         if (showSave && allyName.isNotEmpty() && worldScreen.viewingCiv.isHuman()) {
+            addButton("Parler à GPT") {
+                close()
+                GptDialoguePopup(worldScreen).open()
+            }.nextColumn()
             addButton("Connexion GPT") {
                 close()
                 val config = Popup(worldScreen)
