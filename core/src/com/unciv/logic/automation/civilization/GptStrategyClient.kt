@@ -11,10 +11,12 @@ internal object GptStrategyClient {
     @Volatile var accessToken: String = ""
     @Volatile var lastStatus: String = "GPT non configuré"
 
-    fun chat(civilization: String, cities: Int, history: List<String>): String {
+    data class DialogueResult(val reply: String, val order: String = "NONE")
+
+    fun chat(civilization: String, cities: Int, history: List<String>): DialogueResult {
         val target = endpoint.trim()
         val token = accessToken
-        if (target.isEmpty() || token.isBlank()) return "GPT non connecté. Configurez la connexion dans le menu."
+        if (target.isEmpty() || token.isBlank()) return DialogueResult("GPT non connecté. Configurez la connexion dans le menu.")
         var connection: HttpsURLConnection? = null
         return try {
             val url = URL(target)
@@ -36,10 +38,13 @@ internal object GptStrategyClient {
             history.takeLast(8).forEach { messages.addChild(JsonValue(it.take(500))) }
             body.addChild("history", messages)
             conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
-            if (conn.responseCode != 200) return "Connexion GPT indisponible : HTTP " + conn.responseCode
-            conn.inputStream.bufferedReader().use { JsonReader().parse(it.readText()).getString("reply", "Réponse vide") }
+            if (conn.responseCode != 200) return DialogueResult("Connexion GPT indisponible : HTTP " + conn.responseCode)
+            conn.inputStream.bufferedReader().use {
+                val result = JsonReader().parse(it.readText())
+                DialogueResult(result.getString("reply", "Réponse vide"), result.getString("order", "NONE"))
+            }
         } catch (_: Exception) {
-            "Connexion GPT indisponible."
+            DialogueResult("Connexion GPT indisponible.")
         } finally {
             connection?.disconnect()
         }
