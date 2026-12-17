@@ -526,11 +526,18 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
 
 
     @Readonly
-    fun canDeclareWar() = !civInfo.isDefeated() && !otherCiv.isDefeated()
+    private fun isStrategicPartner(): Boolean {
+        val p = civInfo.gameInfo.gameParameters
+        if (p.isOnlineMultiplayer || p.strategicAllyCiv.isEmpty()) return false
+        return (civInfo.civID == p.strategicAllyCiv && otherCiv.isHuman() && otherCiv.isMajorCiv) ||
+            (otherCiv.civID == p.strategicAllyCiv && civInfo.isHuman() && civInfo.isMajorCiv)
+    }
+
+    fun canDeclareWar() = !isStrategicPartner() && !civInfo.isDefeated() && !otherCiv.isDefeated()
             && turnsToPeaceTreaty() == 0 && diplomaticStatus != DiplomaticStatus.War
 
     fun declareWar(declareWarReason: DeclareWarReason = DeclareWarReason(WarType.DirectWar)) =
-        DeclareWar.declareWar(this, declareWarReason)
+        if (!isStrategicPartner()) DeclareWar.declareWar(this, declareWarReason) else Unit
 
     //Used for nuke
     @Readonly fun canAttack() = turnsToPeaceTreaty() == 0
