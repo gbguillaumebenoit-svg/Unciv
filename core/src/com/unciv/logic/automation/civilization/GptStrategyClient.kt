@@ -30,14 +30,14 @@ internal object GptStrategyClient {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json")
             conn.setRequestProperty("Authorization", "Bearer " + token)
-            val body = JsonValue(JsonValue.ValueType.object)
+            val body = JsonValue(JsonValue.ValueType.`object`)
             body.addChild("mode", JsonValue("chat"))
             body.addChild("civilization", JsonValue(civilization))
             body.addChild("cities", JsonValue(cities.toLong()))
             val messages = JsonValue(JsonValue.ValueType.array)
             history.takeLast(8).forEach { messages.addChild(JsonValue(it.take(500))) }
             body.addChild("history", messages)
-            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            conn.outputStream.use { it.write(body.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json).toByteArray(Charsets.UTF_8)) }
             if (conn.responseCode != 200) return DialogueResult("Connexion GPT indisponible : HTTP " + conn.responseCode)
             conn.inputStream.bufferedReader().use {
                 val result = JsonReader().parse(it.readText())
@@ -66,13 +66,13 @@ internal object GptStrategyClient {
             conn.doOutput = true
             conn.setRequestProperty("Content-Type", "application/json")
             conn.setRequestProperty("Authorization", "Bearer " + accessToken)
-            val body = JsonValue(JsonValue.ValueType.object)
+            val body = JsonValue(JsonValue.ValueType.`object`)
             body.addChild("civilization", JsonValue(civilization))
             body.addChild("cities", JsonValue(cities.toLong()))
             val choices = JsonValue(JsonValue.ValueType.array)
             candidates.forEach { choices.addChild(JsonValue(it)) }
             body.addChild("candidates", choices)
-            conn.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
+            conn.outputStream.use { it.write(body.toJson(com.badlogic.gdx.utils.JsonWriter.OutputType.json).toByteArray(Charsets.UTF_8)) }
             if (conn.responseCode != 200) {
                 lastStatus = "GPT indisponible : HTTP " + conn.responseCode
                 return null
